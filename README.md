@@ -11,7 +11,7 @@ Separate from Folder Privacy Auditor, CPU-GPU Monitor and Whisper-AI.
 - CPU/RAM trend graph, memory-based process list in the backend.
 - Shows possible local AI-related processes **by executable name**, such as Ollama, LM Studio or llama.cpp.
 - **IMPORTANT:** Candidate process names never prove AI inference is happening. A high CPU/RAM load can be caused by games or other programs and must **not** be classified as AI usage.
-- GPU load, VRAM, and CPU temperature are **UNAVAILABLE** in this edition. Do not interpret unavailable as zero.
+- NVIDIA GPU 0 load, VRAM, and temperature are read only when a compatible local `nvidia-smi` is available. Other GPU sensors and CPU temperature remain **UNAVAILABLE** and are never reported as zero.
 - Explicit local JSON history save to %LOCALAPPDATA%/AIPCPerformanceMonitor/pc_load_history.json, and delete option; maximum 900 samples. No automatic disk history creation, data upload, or API usage.
 
 ## Run and test
@@ -26,9 +26,11 @@ No Ollama installation required. No administrator privileges necessary for norma
 
 ## Windows artifact
 
-GitHub Actions workflow builds a **QA_UNSIGNED Windows EXE** on feature branch pushes and runs automated tests. It does **not** bundle or load any AI model. No actual long-running GUI test, installed EXE validation, GPU sensing, WACK or Microsoft Store approval is yet complete.
+GitHub Actions workflow builds a **QA_UNSIGNED Windows EXE** on feature branch pushes and runs automated tests. It does **not** bundle or load any AI model. Local NVIDIA sensing has unit and supported-device coverage; installed MSIX notification QA, unsupported-vendor physical hardware QA, WACK and Microsoft Store approval remain incomplete.
 
 **Sales / Store submission: HOLD** until signing, real hardware QA, accessibility/layout screenshots, and product identity/permissions are reviewed.
+
+Partner Center identity is now recorded in `store/store_identity.json`, and the fail-closed Store build is separate from the QA-only packager. The build remains **HOLD** until an owner-approved Store Version replaces `UNKNOWN_HOLD`; physical installed-package notification QA, WACK, a public privacy URL, and final Store screenshots also remain required.
 
 ## Privacy and limitations
 

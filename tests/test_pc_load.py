@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from pc_load import LocalMonitor, delete_history, sample, save_history
+from pc_load import LocalMonitor, delete_history, gpu_snapshot, sample, save_history
 
 
 class MonitorSafetyTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class MonitorSafetyTests(unittest.TestCase):
         mock_psutil.disk_usage.return_value = SimpleNamespace(percent=50.0)
         mock_psutil.process_iter.return_value = [proc]
         with patch("pc_load.psutil", mock_psutil):
-            snapshot = sample(Path.cwd())
+            snapshot = sample(Path.cwd(), gpu_reader=lambda: gpu_snapshot(which=lambda _: None))
         self.assertEqual(snapshot["local_ai_detection"], "NOT_OBSERVED")
         self.assertIsNone(snapshot["gpu_percent"])
         self.assertEqual(snapshot["gpu_status"], "UNAVAILABLE")
@@ -49,7 +49,7 @@ class MonitorSafetyTests(unittest.TestCase):
         mock_psutil.disk_usage.return_value = SimpleNamespace(percent=11.0)
         mock_psutil.process_iter.return_value = [proc]
         with patch("pc_load.psutil", mock_psutil):
-            snapshot = sample(Path.cwd())
+            snapshot = sample(Path.cwd(), gpu_reader=lambda: gpu_snapshot(which=lambda _: None))
         self.assertEqual(snapshot["local_ai_detection"], "PROCESS_NAME_CANDIDATES")
         self.assertEqual(snapshot["local_ai_related_process_candidates"][0]["name"], "ollama.exe")
 
@@ -66,6 +66,20 @@ class MonitorSafetyTests(unittest.TestCase):
         for n in (0, 0.5, 31):
             with self.assertRaises(ValueError):
                 LocalMonitor(Path.cwd(), interval=n)
+
+    def test_nvidia_supported_machine_is_measured_without_inference_claim(self):
+        runner = Mock(return_value=SimpleNamespace(
+            returncode=0, stdout="71, 2048, 16384, 62\n", stderr=""))
+        result = gpu_snapshot(which=lambda _: "nvidia-smi.exe", runner=runner)
+        self.assertEqual(result["gpu_status"], "MEASURED_NVIDIA_GPU_0")
+        self.assertEqual(result["gpu_percent"], 71.0)
+        self.assertEqual(result["vram_total_mib"], 16384.0)
+        self.assertEqual(runner.call_args.kwargs["timeout"], 3)
+
+    def test_gpu_sensor_missing_is_unavailable_not_zero(self):
+        result = gpu_snapshot(which=lambda _: None)
+        self.assertEqual(result["gpu_status"], "UNAVAILABLE")
+        self.assertIsNone(result["gpu_percent"])
 
 
 if __name__ == "__main__":

@@ -1,11 +1,14 @@
 """Opt-in local PC load sampler. No network, prompts, chats, or file contents.
-CPU/RAM/process information comes from psutil (BSD-3-Clause).
-GPU and temperature remain unavailable until a tested sensor backend is added.
+CPU/RAM/process information comes from psutil (BSD-3-Clause). NVIDIA GPU 0
+telemetry is read from a locally installed nvidia-smi when available.
 """
 from __future__ import annotations
 
+import csv
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 from collections import deque
 from datetime import datetime, timezone
@@ -24,7 +27,44 @@ AI_PROCESSES = frozenset({
 MAX_HISTORY = 900
 
 
-def sample(path: str | Path) -> dict:
+def gpu_snapshot(*, which=shutil.which, runner=subprocess.run) -> dict:
+    """Read NVIDIA GPU 0 only; unavailable measurements remain None, never zero."""
+    empty = {"gpu_status": "UNAVAILABLE", "gpu_percent": None,
+             "vram_used_mib": None, "vram_total_mib": None,
+             "gpu_temp_c": None}
+    executable = which("nvidia-smi")
+    if not executable:
+        return empty
+    command = [
+        executable,
+        "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
+        "--format=csv,noheader,nounits",
+    ]
+    try:
+        completed = runner(command, capture_output=True, text=True, timeout=3, check=False)
+        if completed.returncode != 0 or not completed.stdout.strip():
+            return empty
+        fields = next(csv.reader(completed.stdout.splitlines()))
+        if len(fields) != 4:
+            return empty
+
+        def number(value):
+            try:
+                return float(value.strip())
+            except (TypeError, ValueError):
+                return None
+
+        usage, used, total, temperature = (number(field) for field in fields)
+        if usage is None:
+            return empty
+        return {"gpu_status": "MEASURED_NVIDIA_GPU_0", "gpu_percent": usage,
+                "vram_used_mib": used, "vram_total_mib": total,
+                "gpu_temp_c": temperature}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return empty
+
+
+def sample(path: str | Path, gpu_reader=gpu_snapshot) -> dict:
     """Single on-demand snapshot. Process names are indicators, not proof of AI usage."""
     if psutil is None:
         raise RuntimeError("PC load optional dependency psutil is unavailable")
@@ -51,7 +91,7 @@ def sample(path: str | Path) -> dict:
                 PermissionError, OSError):
             continue
     rows.sort(key=lambda p: p["memory_bytes"] or 0, reverse=True)
-    return {
+    result = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "cpu_percent": cpu, "ram_percent": float(mem.percent),
         "ram_used_bytes": int(mem.used), "ram_total_bytes": int(mem.total),
@@ -62,14 +102,15 @@ def sample(path: str | Path) -> dict:
                                for p in rows],
         "local_ai_related_process_candidates": detected,
         "local_ai_detection": "PROCESS_NAME_CANDIDATES" if detected else "NOT_OBSERVED",
-        "gpu_percent": None, "vram_used_bytes": None, "cpu_temp_c": None,
-        "gpu_status": "UNAVAILABLE", "temperature_status": "UNAVAILABLE",
+        "cpu_temp_c": None, "temperature_status": "UNAVAILABLE",
         "limitations": (
             "Process name candidates do not prove active AI inference. "
             "Cloud AI browser usage cannot be inferred from resource load. "
-            "GPU usage, VRAM and CPU temperature have not been measured."
+            "Unsupported GPU sensors and CPU temperature remain unavailable."
         ),
     }
+    result.update(gpu_reader())
+    return result
 
 
 def history_path() -> Path:
