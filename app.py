@@ -18,6 +18,7 @@ STRINGS = {
         "overview": "PC負荷", "process": "ローカルAI候補", "history": "CPU / RAM 履歴",
         "cpu": "CPU使用率", "ram": "メモリ使用率", "disk": "ディスク使用率",
         "gpu": "GPU使用率", "temp": "CPU温度", "unavailable": "取得不可",
+        "alert_warning": "注意中", "alert_critical": "重大警告",
         "off": "停止中（自動収集なし）", "on": "監視中（2秒ごと）",
         "hint": "候補はプロセス名のみから推定されます。AI推論中との断定はできません。\n"
                 "PC負荷が高くてもAI使用とは判定しません。ネットワーク通信なし。",
@@ -31,6 +32,7 @@ STRINGS = {
         "overview": "PC load", "process": "Local AI candidates", "history": "CPU / RAM history",
         "cpu": "CPU usage", "ram": "RAM usage", "disk": "Disk usage",
         "gpu": "GPU usage", "temp": "CPU temperature", "unavailable": "Unavailable",
+        "alert_warning": "WARNING", "alert_critical": "CRITICAL",
         "off": "Stopped (no automatic collection)", "on": "Monitoring (every 2 seconds)",
         "hint": "Candidates are matched by process name, NOT proof that AI inference is running.\n"
                 "High load never implies AI usage. No network traffic.",
@@ -83,6 +85,8 @@ class App:
                                       on_status=self.alert_text.set)
         self.value_labels = {}
         self.name_labels = {}
+        self.metric_cards = {}
+        self.metric_base_value_styles = {}
         cards = ttk.Frame(self.pages["overview"], style="Panel.TFrame")
         cards.pack(fill="both", expand=True)
         for col in range(3):
@@ -92,6 +96,10 @@ class App:
             tile.grid(row=idx // 3, column=idx % 3, sticky="nsew", padx=5, pady=5)
             self.name_labels[key] = name
             self.value_labels[key] = value
+            self.metric_cards[key] = tile
+            self.metric_base_value_styles[key] = ("AccentValue.TLabel"
+                                                   if key in {"cpu", "gpu", "count"}
+                                                   else "Value.TLabel")
         self.live_chart = tk.Canvas(self.pages["overview"], height=155,
                                     background=SOFT, highlightthickness=1,
                                     highlightbackground=BORDER)
@@ -154,6 +162,7 @@ class App:
                       else self.w("unavailable")))
         self.value_labels["temp"].configure(text=self.w("unavailable"))
         self.value_labels["count"].configure(text=str(len(self.monitor.history)))
+        self.update_alert_visuals()
         detected = d.get("local_ai_related_process_candidates", [])
         rows = ([f"PID {item['pid']} — {item['name']} (candidate only)"
                  for item in detected] if detected else [self.w("nothing")])
@@ -163,6 +172,23 @@ class App:
         self.candidates.configure(state="disabled")
         self.draw_chart()
         self.draw_live_chart()
+
+    def update_alert_visuals(self):
+        severities = self.alert_panel.active_metric_severities()
+        for key, card in self.metric_cards.items():
+            caption = self.name_labels[key]
+            value = self.value_labels[key]
+            level = severities.get(key)
+            if level not in {"warning", "critical"}:
+                card.configure(style="Card.TFrame")
+                caption.configure(text=self.w(key), style="Caption.TLabel")
+                value.configure(style=self.metric_base_value_styles[key])
+                continue
+            label = self.w("alert_warning" if level == "warning" else "alert_critical")
+            card.configure(style=f"{level.title()}.Card.TFrame")
+            caption.configure(text=f"{self.w(key)}  •  {label}",
+                              style=f"{level.title()}.Caption.TLabel")
+            value.configure(style=f"{level.title()}.Value.TLabel")
 
     def draw_live_chart(self):
         draw_telemetry(self.live_chart, self.monitor.history,
