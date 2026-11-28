@@ -1,0 +1,18 @@
+{
+  "product": "AI-PC Performance Monitor",
+  "repository": "shihuiarenjinba-png/AI-PC-Performance-Monitor",
+  "qa_baseline_head": "e6c8e4fde4ee1de67ac5f7b58e425c6add3e600f",
+  "display_name": "AI-PC Performance Monitor",
+  "description": "Local PC performance monitoring with clearly labelled AI-related process candidates and configurable alerts.",
+  "identity_name": "OkinawaDesktopTools.AI-PCPerformanceMonitor",
+  "publisher": "CN=46263F21-A700-41DB-8C9B-114C22FB82FC",
+  "publisher_display_name": "Okinawa Desktop Tools",
+  "store_product_id": "9PF9PV0733ML",
+  "pfn": "OkinawaDesktopTools.AI-PCPerformanceMonitor_j8yefg9jgfh58",
+  "sid": "S-1-15-2-3829389907-3528463908-1667727635-4019476246-3605687425-667551642-1803391370",
+  "store_version": "UNKNOWN_HOLD",
+  "app_id": "App",
+  "exe_name": "AI_PC_Performance_Monitor.exe",
+  "accent": "#B79AFF",
+  "glyph": "AI"
+}

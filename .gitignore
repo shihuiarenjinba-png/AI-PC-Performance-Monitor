@@ -5,3 +5,4 @@ build/
 dist/
 *.spec
 pc_load_history.json
+store/release_out/
