@@ -1,12 +1,12 @@
 # AI-PC Performance Monitor
 
 ## Short description
-Local PC performance monitoring with clearly labelled AI-related process candidates and configurable alerts.
+See your PC workload locally, with AI-related process names clearly marked as candidates—not proof of inference.
 
 ## Description
-AI-PC Performance Monitor is a dark developer-focused Windows monitor for CPU, RAM, disk and supported GPU values. Start and stop monitoring manually, review resource-heavy processes, and configure sustained-threshold alerts, cooldowns, snooze and recovery notifications.
+Keep a clear view of your PC workload with a live dashboard for CPU, RAM, disk and supported GPU readings. Start and stop monitoring when you choose, review resource-heavy processes, and tune sustained-threshold alerts, reminder intervals, snooze and recovery notifications.
 
-Known local AI application names can be highlighted as candidates only. The app does not inspect model contents and never claims that AI inference is active from a process name or high hardware load alone. Unsupported GPU values remain unavailable instead of being reported as zero. All monitoring stays on the device.
+Known local AI application names are highlighted as candidates only. A process name or high hardware load does not prove AI inference, and the app does not inspect model contents. Unsupported GPU readings stay unavailable instead of appearing as zero. Monitoring is opt-in, stays on your device, and stops when you close the app.
 
 ## Feature bullets
 - Manual Start/Stop; monitoring is off by default

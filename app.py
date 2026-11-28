@@ -55,7 +55,7 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.hero_title, self.hero_subtitle = header(
             root, "●  LOCAL AI / OBSERVABILITY", "AI WORKLOAD MONITOR",
-            "ローカルAIの実行候補とPC負荷を確認", right="OFFLINE  •  PRIVATE")
+            "ローカルAI候補とPC負荷を、あなたの管理下で。", right="LOCAL  •  PRIVATE")
         self.bar = ttk.Frame(root, style="Toolbar.TFrame", padding=(14, 10))
         self.bar.pack(fill="x")
         self.buttons = {}
@@ -115,7 +115,7 @@ class App:
 
     def translate(self):
         self.root.title(self.w("title"))
-        self.hero_subtitle.configure(text=("ローカルAI候補・PC負荷を安全に監視" if self.lang == "ja" else "Local AI candidates and PC workload  /  NO CLOUD"))
+        self.hero_subtitle.configure(text=("ローカルAI候補とPC負荷を、あなたの管理下で。" if self.lang == "ja" else "Spot AI-related candidates. Keep control local."))
         for key, button in self.buttons.items():
             button.configure(text=self.w(key))
         for key, page in self.pages.items():
