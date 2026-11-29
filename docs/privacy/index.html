@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080711">
+  <meta name="description" content="AI-PC Performance Monitor privacy notice in English and Japanese.">
+  <title>AI-PC Performance Monitor | Privacy / プライバシー</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080711;--panel:#171326;--line:#342b4c;--text:#f6f1ff;--muted:#c1b5d7;--accent:#b79aff}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#28203d 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.7 "Segoe UI",system-ui,sans-serif}
+    main{width:min(920px,calc(100% - 32px));margin:50px auto 80px}.hero,.policy{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 65px #0005}.hero{border-top:3px solid var(--accent)}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:.35em 0}h2{color:var(--accent);font-size:1.55rem;margin-top:0}h3{font-size:1.1rem;margin-bottom:.25em}p,li{color:var(--muted)}a{color:var(--accent)}.meta{font-size:.9rem}.policy{margin-top:20px}.rule{height:1px;background:var(--line);margin:28px 0}footer{color:var(--muted);font-size:.85rem;margin:18px 8px}
+  </style>
+</head>
+<body><main>
+  <header class="hero"><div class="eyebrow">Okinawa Desktop Tools · Local-first</div><h1>AI-PC Performance Monitor</h1><p>Privacy notice / プライバシー通知</p><p class="meta">Last updated / 最終更新: 2026-11-29</p></header>
+  <article class="policy" lang="en"><h2>English</h2>
+    <p>AI-PC Performance Monitor is a local Windows desktop monitor. It does not create an account, connect to a developer-operated cloud service, or send telemetry to the publisher.</p>
+    <h3>What the app reads</h3><p>When you press <b>Start</b>, the app reads CPU, memory, disk, and supported local GPU readings. It also reads running process names, PIDs, memory use, and process start times to show the process list, display exact-name AI-related candidates, evaluate process alert rules, and verify a selected graceful close request. Process details are used locally for the active session and are excluded from saved metric history. A matching process name is only a candidate and is not proof of AI inference. The app does not read command lines, documents, file contents, prompts, model contents, or account credentials.</p>
+    <h3>Monitoring and storage</h3><p>Monitoring remains off until you start it and stops when you press <b>Stop</b> or close the app. It does not run a persistent background monitor. Unsupported GPU or temperature readings remain unavailable rather than being fabricated as zero. Alert rules are stored locally when you choose <b>Apply &amp; save</b>. Metric history is kept in memory during the session and written to a local JSON file only when you explicitly choose <b>Save history</b>. The app provides an action to delete saved history.</p>
+    <h3>Notifications</h3><p>Optional Windows notifications are off by default and can be controlled in the app and Windows notification settings. The app itself sends no notification data to the publisher.</p>
+    <p>Support: <a href="https://github.com/shihuiarenjinba-png/AI-PC-Performance-Monitor/issues">GitHub Issues</a>. Please do not post private system information in a public issue.</p>
+  </article>
+  <div class="rule"></div>
+  <article class="policy" lang="ja"><h2>日本語</h2>
+    <p>AI-PC Performance MonitorはWindows上でローカル動作するモニターです。アカウントを作成せず、開発元が運営するクラウドサービスへ接続せず、計測データを開発元へ送信しません。</p>
+    <h3>読み取る情報</h3><p>ユーザーが<b>計測開始</b>を押すと、CPU、メモリ、ディスク、および対応するローカルGPUの値を読み取ります。プロセス一覧表示、完全一致の名前によるAI関連候補の表示、プロセス条件のアラート、および選択したアプリへの通常終了要求の確認に、実行中プロセスの名前、PID、メモリ使用量、起動時刻も読み取ります。プロセス詳細は現在のセッション内でローカルに扱い、保存する計測履歴には含めません。プロセス名の一致は候補にすぎず、AI推論中の証拠ではありません。コマンドライン、文書、ファイル内容、プロンプト、モデル内容、アカウント認証情報は読み取りません。</p>
+    <h3>監視と保存</h3><p>監視はユーザーが開始するまで停止しており、<b>停止</b>を押すかアプリを閉じると終了します。常時バックグラウンドで監視しません。取得できないGPU・温度値はゼロに置き換えず「取得不可」として扱います。アラートルールはユーザーが<b>設定を適用・保存</b>したとき端末内へ保存します。計測履歴はセッション中メモリに保持し、ユーザーが<b>履歴を保存</b>を明示的に選択した場合だけローカルJSONファイルへ出力します。保存履歴を削除する操作をアプリ内に用意しています。</p>
+    <h3>通知</h3><p>Windows通知は初期状態でオフです。アプリとWindowsの通知設定で制御でき、アプリから開発元へ通知内容を送信しません。</p>
+    <p>サポート: <a href="https://github.com/shihuiarenjinba-png/AI-PC-Performance-Monitor/issues">GitHub Issues</a>。公開Issueに個人情報や非公開のシステム情報を投稿しないでください。</p>
+  </article><footer>Okinawa Desktop Tools · AI-PC Performance Monitor</footer>
+</main></body></html>
