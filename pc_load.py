@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections import deque
 from datetime import datetime, timezone
@@ -41,7 +42,12 @@ def gpu_snapshot(*, which=shutil.which, runner=subprocess.run) -> dict:
         "--format=csv,noheader,nounits",
     ]
     try:
-        completed = runner(command, capture_output=True, text=True, timeout=3, check=False)
+        options = {"capture_output": True, "text": True, "timeout": 3, "check": False}
+        if sys.platform == "win32":
+            # nvidia-smi is a console executable. Keep its polling windowless
+            # so monitoring cannot steal focus from the user's active app.
+            options["creationflags"] = subprocess.CREATE_NO_WINDOW
+        completed = runner(command, **options)
         if completed.returncode != 0 or not completed.stdout.strip():
             return empty
         fields = next(csv.reader(completed.stdout.splitlines()))

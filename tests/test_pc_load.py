@@ -70,11 +70,14 @@ class MonitorSafetyTests(unittest.TestCase):
     def test_nvidia_supported_machine_is_measured_without_inference_claim(self):
         runner = Mock(return_value=SimpleNamespace(
             returncode=0, stdout="71, 2048, 16384, 62\n", stderr=""))
-        result = gpu_snapshot(which=lambda _: "nvidia-smi.exe", runner=runner)
+        with patch("pc_load.sys.platform", "win32"), \
+             patch("pc_load.subprocess.CREATE_NO_WINDOW", 0x08000000, create=True):
+            result = gpu_snapshot(which=lambda _: "nvidia-smi.exe", runner=runner)
         self.assertEqual(result["gpu_status"], "MEASURED_NVIDIA_GPU_0")
         self.assertEqual(result["gpu_percent"], 71.0)
         self.assertEqual(result["vram_total_mib"], 16384.0)
         self.assertEqual(runner.call_args.kwargs["timeout"], 3)
+        self.assertEqual(runner.call_args.kwargs["creationflags"], 0x08000000)
 
     def test_gpu_sensor_missing_is_unavailable_not_zero(self):
         result = gpu_snapshot(which=lambda _: None)
