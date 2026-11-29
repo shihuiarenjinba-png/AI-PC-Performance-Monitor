@@ -73,7 +73,7 @@ def sample(path: str | Path, gpu_reader=gpu_snapshot) -> dict:
     disk = psutil.disk_usage(str(path))
     rows = []
     detected = []
-    for proc in psutil.process_iter(["pid", "name", "memory_info"]):
+    for proc in psutil.process_iter(["pid", "name", "memory_info", "create_time"]):
         try:
             info = proc.info
             name = str(info.get("name") or "")
@@ -82,6 +82,7 @@ def sample(path: str | Path, gpu_reader=gpu_snapshot) -> dict:
             cpu_process = None  # Fresh process objects have no calibrated CPU baseline
             rss = info.get("memory_info")
             row = {"pid": int(info["pid"]), "name": name,
+                   "create_time": float(info["create_time"]),
                    "cpu_percent": cpu_process,
                    "memory_bytes": int(rss.rss) if rss is not None else None}
             rows.append(row)

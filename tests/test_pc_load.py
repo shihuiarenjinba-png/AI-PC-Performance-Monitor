@@ -21,7 +21,7 @@ class MonitorSafetyTests(unittest.TestCase):
 
     def test_game_load_is_not_ai_detection(self):
         proc = SimpleNamespace(
-            info={"name": "game.exe", "pid": 42,
+            info={"name": "game.exe", "pid": 42, "create_time": 123.0,
                   "memory_info": SimpleNamespace(rss=12345)},
             cpu_percent=lambda interval=None: 99.0)
         mock_psutil = Mock()
@@ -39,7 +39,7 @@ class MonitorSafetyTests(unittest.TestCase):
 
     def test_known_local_ai_is_only_candidate(self):
         proc = SimpleNamespace(
-            info={"name": "ollama.exe", "pid": 8,
+            info={"name": "ollama.exe", "pid": 8, "create_time": 123.0,
                   "memory_info": SimpleNamespace(rss=123)},
             cpu_percent=lambda interval=None: 0.0)
         mock_psutil = Mock()

@@ -9,6 +9,7 @@ from pathlib import Path
 from pc_load import LocalMonitor, delete_history, history_path, save_history
 from telemetry_plot import draw_telemetry
 from alert_ui import AlertPanel
+from process_control import request_graceful_close
 from dark_theme import BG, BORDER, CARD, SOFT, MUTED, PURPLE, CYAN, TEXT, apply_theme, dark_text, header, metric
 
 STRINGS = {
@@ -16,6 +17,11 @@ STRINGS = {
         "title": "AI PC 負荷モニター（ローカル）", "start": "計測開始", "stop": "停止",
         "save": "履歴を保存", "delete": "保存履歴を削除", "toggle": "English",
         "overview": "PC負荷", "process": "ローカルAI候補", "history": "CPU / RAM 履歴",
+        "process_head": "実行中プロセス（AI関連候補の表示。推論中との断定ではありません）",
+        "candidate_only": "候補のみ",
+        "process_hint": "対象を選択して終了要求。強制終了はしません。",
+        "close_app": "選択アプリに終了を依頼", "close_confirm": "選択したアプリに終了を依頼しますか？未保存の作業がある場合、アプリ側で保存確認が表示されることがあります。",
+        "close_result": "終了要求の結果",
         "cpu": "CPU使用率", "ram": "メモリ使用率", "disk": "ディスク使用率",
         "gpu": "GPU使用率", "temp": "CPU温度", "unavailable": "取得不可",
         "alert_warning": "注意中", "alert_critical": "重大警告",
@@ -30,6 +36,11 @@ STRINGS = {
         "title": "AI PC Load Monitor (local only)", "start": "Start monitoring", "stop": "Stop",
         "save": "Save history", "delete": "Delete saved history", "toggle": "日本語",
         "overview": "PC load", "process": "Local AI candidates", "history": "CPU / RAM history",
+        "process_head": "Running processes (AI-related candidates are not proof of inference)",
+        "candidate_only": "Candidate only",
+        "process_hint": "Select an app and request a graceful close. Never force-killed.",
+        "close_app": "Request app close", "close_confirm": "Ask the selected app to close? If work is unsaved, the app may ask whether to save it.",
+        "close_result": "Close request result",
         "cpu": "CPU usage", "ram": "RAM usage", "disk": "Disk usage",
         "gpu": "GPU usage", "temp": "CPU temperature", "unavailable": "Unavailable",
         "alert_warning": "WARNING", "alert_critical": "CRITICAL",
@@ -82,7 +93,8 @@ class App:
                   padding=(19, 1)).pack(anchor="w", before=self.tabs)
         self.alert_panel = AlertPanel(root, self.tabs, "AI_PC_Monitor",
                                       lambda: self.lang, accent=PURPLE,
-                                      on_status=self.alert_text.set)
+                                      on_status=self.alert_text.set,
+                                      on_processes=lambda: self.tabs.select(self.pages["process"]))
         self.value_labels = {}
         self.name_labels = {}
         self.metric_cards = {}
@@ -108,9 +120,28 @@ class App:
         self.notice = ttk.Label(self.pages["overview"], wraplength=800,
                                 justify="left", style="PanelText.TLabel")
         self.notice.pack(anchor="w", pady=(12, 0))
-        self.candidates = tk.Text(self.pages["process"], wrap="none", state="disabled")
-        dark_text(self.candidates)
-        self.candidates.pack(fill="both", expand=True)
+        self.process_head = ttk.Label(self.pages["process"], style="PanelText.TLabel")
+        self.process_head.pack(anchor="w", pady=(2, 8))
+        process_holder = ttk.Frame(self.pages["process"], style="Panel.TFrame")
+        process_holder.pack(fill="both", expand=True)
+        self.candidates = ttk.Treeview(process_holder,
+            columns=("pid", "memory", "name", "status"), show="headings",
+            height=6, selectmode="browse")
+        for column, label, width in (("pid", "PID", 80), ("memory", "RAM (MiB)", 120),
+                                     ("name", "Process", 300), ("status", "Status", 190)):
+            self.candidates.heading(column, text=label)
+            self.candidates.column(column, width=width,
+                                   anchor="e" if column in {"pid", "memory"} else "w")
+        process_scroll = ttk.Scrollbar(process_holder, orient="vertical",
+                                       command=self.candidates.yview)
+        self.candidates.configure(yscrollcommand=process_scroll.set)
+        self.candidates.pack(side="left", fill="both", expand=True)
+        process_scroll.pack(side="right", fill="y")
+        self.process_hint = ttk.Label(self.pages["process"], style="PanelText.TLabel")
+        self.process_hint.pack(anchor="w", pady=(6, 4))
+        self.close_process_button = ttk.Button(self.pages["process"],
+            command=self.close_selected_process, style="Quiet.TButton")
+        self.close_process_button.pack(anchor="e")
         self.chart = tk.Canvas(self.pages["history"], background=SOFT,
                                highlightthickness=1, highlightbackground=BORDER)
         self.chart.pack(fill="both", expand=True)
@@ -130,7 +161,14 @@ class App:
             self.tabs.tab(page, text=self.w(key))
         for key, name in self.name_labels.items():
             name.configure(text=self.w(key))
+        self.candidates.heading("pid", text="PID")
+        self.candidates.heading("memory", text=("メモリ (MiB)" if self.lang == "ja" else "RAM (MiB)"))
+        self.candidates.heading("name", text=("プロセス名" if self.lang == "ja" else "Process"))
+        self.candidates.heading("status", text=("AI関連候補" if self.lang == "ja" else "AI status"))
         self.notice.configure(text=self.w("hint"))
+        self.process_head.configure(text=self.w("process_head"))
+        self.process_hint.configure(text=self.w("process_hint"))
+        self.close_process_button.configure(text=self.w("close_app"))
         self.alert_panel.refresh_locale()
         self.refresh()
 
@@ -163,13 +201,21 @@ class App:
         self.value_labels["temp"].configure(text=self.w("unavailable"))
         self.value_labels["count"].configure(text=str(len(self.monitor.history)))
         self.update_alert_visuals()
-        detected = d.get("local_ai_related_process_candidates", [])
-        rows = ([f"PID {item['pid']} — {item['name']} (candidate only)"
-                 for item in detected] if detected else [self.w("nothing")])
-        self.candidates.configure(state="normal")
-        self.candidates.delete("1.0", "end")
-        self.candidates.insert("1.0", "\n".join(rows))
-        self.candidates.configure(state="disabled")
+        detected = {item.get("pid") for item in d.get("local_ai_related_process_candidates", [])}
+        selected = self.candidates.selection()
+        keep = selected[0] if selected else None
+        self.candidates.delete(*self.candidates.get_children())
+        for index, process in enumerate(d.get("top_processes", [])):
+            pid, created = process.get("pid"), process.get("create_time")
+            if pid is None or int(pid) <= 4 or created is None:
+                continue
+            mib = (process.get("memory_bytes") or 0) / 1048576
+            status = self.w("candidate_only") if pid in detected else "—"
+            self.candidates.insert("", "end", iid=f"{pid}-{int(float(created) * 1000)}",
+                values=(pid, f"{mib:.1f}", process.get("name", ""), status),
+                tags=(f"{pid}|{created}|{process.get('name', '')}",))
+        if keep and self.candidates.exists(keep):
+            self.candidates.selection_set(keep)
         self.draw_chart()
         self.draw_live_chart()
 
@@ -189,6 +235,20 @@ class App:
             caption.configure(text=f"{self.w(key)}  •  {label}",
                               style=f"{level.title()}.Caption.TLabel")
             value.configure(style=f"{level.title()}.Value.TLabel")
+
+    def close_selected_process(self):
+        selected = self.candidates.selection()
+        if not selected:
+            return
+        row = self.candidates.item(selected[0])
+        pid, created, name = row["tags"][0].split("|", 2)
+        if not messagebox.askyesno(self.w("close_result"),
+                                   f"{name} (PID {pid})\n\n{self.w('close_confirm')}", parent=self.root):
+            return
+        status, detail = request_graceful_close(int(pid), name, float(created))
+        if status == "closed":
+            self.candidates.delete(selected[0])
+        messagebox.showinfo(self.w("close_result"), detail, parent=self.root)
 
     def draw_live_chart(self):
         draw_telemetry(self.live_chart, self.monitor.history,
